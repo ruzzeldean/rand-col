@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theme Toggle</title>
+
+  <!-- ✅ Runs before first paint — prevents flash -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,300;9..144,600&display=swap');
+
+    :root {
+      --bg: #f5f0e8;
+      --surface: #ece7dd;
+      --border: #d4ccbc;
+      --text: #1a1612;
+      --subtext: #6b6358;
+      --accent: #c84b2f;
+      --accent-hover: #a83a21;
+      --toggle-bg: #d4ccbc;
+      --toggle-knob: #f5f0e8;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f0d0b;
+      --surface: #1a1714;
+      --border: #2e2a25;
+      --text: #f0ebe3;
+      --subtext: #8a8078;
+      --accent: #e8694a;
+      --accent-hover: #f07a5a;
+      --toggle-bg: #2e2a25;
+      --toggle-knob: #0f0d0b;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { color-scheme: light; }
+    [data-theme="dark"] { color-scheme: dark; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 48px 40px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: var(--shadow);
+      transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .label {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--subtext);
+      margin-bottom: 8px;
+      transition: color var(--transition);
+    }
+
+    h1 {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      color: var(--text);
+      transition: color var(--transition);
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--subtext);
+      margin-bottom: 36px;
+      transition: color var(--transition);
+    }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .toggle-label {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--subtext);
+      transition: color var(--transition);
+    }
+
+    .toggle-label span {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-top: 2px;
+      transition: color var(--transition);
+    }
+
+    .toggle {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--toggle-bg);
+      border-radius: 999px;
+      transition: background var(--transition);
+    }
+
+    .toggle input:checked + .toggle-track {
+      background: var(--accent);
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--toggle-knob);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      transition: transform var(--transition), background var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle input:checked ~ .toggle-knob {
+      transform: translateX(24px);
+    }
+
+    .toggle-icon {
+      font-size: 10px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Status badge */
+    .status {
+      margin-top: 20px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--subtext);
+      text-align: center;
+      transition: color var(--transition);
+    }
+
+    .status strong {
+      color: var(--accent);
+      transition: color var(--transition);
+    }
+
+    /* Swatch */
+    .swatches {
+      display: flex;
+      gap: 8px;
+      margin-top: 28px;
+    }
+
+    .swatch {
+      height: 6px;
+      border-radius: 999px;
+      flex: 1;
+      transition: background var(--transition);
+    }
+
+    .swatch:nth-child(1) { background: var(--accent); }
+    .swatch:nth-child(2) { background: var(--border); }
+    .swatch:nth-child(3) { background: var(--subtext); }
+    .swatch:nth-child(4) { background: var(--text); }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="label">Component Demo</div>
+    <h1>Theme Toggle</h1>
+    <p>
+      Preference is persisted to <code>localStorage</code>. The inline script in <code>&lt;head&gt;</code>
+      applies the saved theme before first paint — no flash.
+    </p>
+
+    <div class="toggle-row">
+      <div class="toggle-label">
+        Appearance
+        <span id="mode-label">Light mode</span>
+      </div>
+      <label class="toggle" aria-label="Toggle dark mode">
+        <input type="checkbox" id="theme-checkbox" />
+        <div class="toggle-track"></div>
+        <div class="toggle-knob">
+          <span class="toggle-icon" id="toggle-icon">☀️</span>
+        </div>
+      </label>
+    </div>
+
+    <div class="status">
+      Saved theme: <strong id="saved-label">—</strong>
+    </div>
+
+    <div class="swatches">
+      <div class="swatch"></div>
+      <div class="swatch"></div>
+      <div class="swatch"></div>
+      <div class="swatch"></div>
+    </div>
+  </div>
+
+  <script>
+    const checkbox = document.getElementById('theme-checkbox');
+    const modeLabel = document.getElementById('mode-label');
+    const savedLabel = document.getElementById('saved-label');
+    const toggleIcon = document.getElementById('toggle-icon');
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      checkbox.checked = isDark;
+      modeLabel.textContent = isDark ? 'Dark mode' : 'Light mode';
+      toggleIcon.textContent = isDark ? '🌙' : '☀️';
+      savedLabel.textContent = theme;
+    }
+
+    // Init from saved theme
+    const saved = localStorage.getItem('theme') || 'light';
+    applyTheme(saved);
+
+    checkbox.addEventListener('change', () => {
+      applyTheme(checkbox.checked ? 'dark' : 'light');
+    });
+  </script>
+</body>
+</html>
