@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings Ledger — Savings Growth Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#10221F;
+    --ink-2:#17322D;
+    --ink-3:#1E3B34;
+    --paper:#F5F1E4;
+    --paper-2:#EAE3CE;
+    --brass:#C99A3B;
+    --brass-deep:#8F6C21;
+    --mint:#4FA678;
+    --mint-deep:#2E7A57;
+    --rust:#B5533C;
+    --text-dark:#16211F;
+    --text-light:#F5F1E4;
+    --text-muted:#B9C4BE;
+    --line:rgba(16,34,31,0.15);
+  }
+
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text-light);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+
+  .wrap{
+    max-width:1120px;
+    margin:0 auto;
+    padding:48px 24px 80px;
+  }
+
+  header{
+    margin-bottom:40px;
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin:0 0 14px;
+  }
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(32px, 5vw, 52px);
+    line-height:1.08;
+    margin:0 0 12px;
+    max-width:16ch;
+  }
+
+  h1 em{
+    font-style:italic;
+    color:var(--mint);
+  }
+
+  header p{
+    color:var(--text-muted);
+    font-size:16px;
+    max-width:52ch;
+    margin:0;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:380px minmax(0, 1fr);
+    gap:28px;
+    align-items:start;
+  }
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr;}
+  }
+
+  /* --- Passbook (input) card --- */
+  .passbook{
+    background:var(--paper);
+    color:var(--text-dark);
+    border-radius:3px;
+    overflow:hidden;
+  }
+
+  .passbook-head{
+    padding:22px 26px 18px;
+    border-bottom:1px dashed var(--line);
+  }
+
+  .passbook-head h2{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:20px;
+    margin:0 0 2px;
+  }
+
+  .passbook-head span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--brass-deep);
+  }
+
+  .field-group{
+    padding:20px 26px 26px;
+  }
+
+  .field{
+    margin-bottom:20px;
+  }
+
+  .field:last-child{margin-bottom:0;}
+
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:#5b6b64;
+    margin-bottom:6px;
+  }
+
+  .field label .unit{
+    color:#96a29c;
+    text-transform:none;
+    letter-spacing:0;
+  }
+
+  .field input[type="number"]{
+    width:100%;
+    border:none;
+    border-bottom:1.5px solid var(--line);
+    background:transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    font-weight:500;
+    color:var(--text-dark);
+    padding:4px 0 8px;
+    outline:none;
+  }
+
+  .field input[type="number"]:focus{
+    border-bottom-color:var(--brass-deep);
+    outline:2px solid transparent;
+  }
+
+  .field input[type="number"]:focus-visible{
+    outline:2px solid var(--brass-deep);
+    outline-offset:3px;
+    border-radius:2px;
+  }
+
+  .field-error{
+    font-size:12px;
+    color:var(--rust);
+    margin-top:6px;
+    min-height:14px;
+  }
+
+  .field-hint{
+    font-size:12px;
+    color:#8a978f;
+    margin-top:6px;
+  }
+
+  fieldset{
+    border:none;
+    padding:0;
+    margin:0 0 20px;
+  }
+
+  fieldset legend{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:#5b6b64;
+    padding:0;
+    margin-bottom:8px;
+  }
+
+  .radio-row{
+    display:flex;
+    gap:16px;
+  }
+
+  .radio-row label{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:14px;
+    color:var(--text-dark);
+    text-transform:none;
+    letter-spacing:0;
+    font-family:'IBM Plex Sans', sans-serif;
+    cursor:pointer;
+  }
+
+  .radio-row input[type="radio"]{
+    accent-color:var(--mint-deep);
+    width:15px;
+    height:15px;
+  }
+
+  /* perforation seam */
+  .perforation{
+    height:10px;
+    background-image:radial-gradient(circle, var(--ink) 2.6px, transparent 2.6px);
+    background-size:16px 16px;
+    background-position:8px 0;
+    background-color:var(--paper);
+  }
+
+  /* --- Results ledger --- */
+  .ledger{
+    background:var(--ink-2);
+    border-radius:3px;
+    padding:26px 26px 8px;
+    min-width:0;
+  }
+
+  .result-head{
+    display:flex;
+    flex-wrap:wrap;
+    gap:28px;
+    align-items:flex-end;
+    padding-bottom:22px;
+    border-bottom:1px dashed rgba(245,241,228,0.18);
+    margin-bottom:22px;
+  }
+
+  .result-main .eyebrow{margin-bottom:8px;}
+
+  .result-main .amount{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(36px, 5vw, 54px);
+    color:var(--brass);
+    line-height:1;
+  }
+
+  .stat-chips{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .chip{
+    padding:10px 16px;
+    border-radius:3px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  .chip .chip-label{
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:4px;
+  }
+
+  .chip .chip-value{
+    font-size:17px;
+    font-weight:500;
+  }
+
+  .chip.mint{background:rgba(79,166,120,0.16); color:var(--mint);}
+  .chip.brass{background:rgba(201,154,59,0.16); color:var(--brass);}
+
+  /* chart */
+  .chart-section{
+    margin-bottom:26px;
+  }
+
+  .chart-section h3{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin:0 0 14px;
+  }
+
+  .chart-scroll{
+    overflow-x:auto;
+    border-bottom:1px solid rgba(245,241,228,0.14);
+    padding-bottom:2px;
+  }
+
+  .chart{
+    display:flex;
+    align-items:flex-end;
+    gap:6px;
+    width:max-content;
+    min-width:100%;
+  }
+
+  .bar-col{
+    flex:0 0 auto;
+    width:28px;
+    min-width:18px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .bar-area{
+    width:100%;
+    height:180px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+  }
+
+  .bar-interest{
+    background:var(--brass);
+    width:100%;
+  }
+
+  .bar-contrib{
+    background:var(--mint);
+    width:100%;
+  }
+
+  .bar-label{
+    margin-top:8px;
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:8.5px;
+    line-height:1.2;
+    color:var(--text-muted);
+  }
+
+
+
+  .legend{
+    display:flex;
+    gap:18px;
+    margin-top:12px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-muted);
+  }
+
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .swatch{width:10px; height:10px; border-radius:2px; display:inline-block;}
+  .swatch.mint{background:var(--mint);}
+  .swatch.brass{background:var(--brass);}
+
+  /* table */
+  .table-section{
+    max-height:280px;
+    overflow-x:auto;
+    overflow-y:auto;
+    border-top:1px dashed rgba(245,241,228,0.18);
+    padding-top:4px;
+  }
+
+  table{
+    width:100%;
+    min-width:420px;
+    border-collapse:collapse;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+
+  thead th{
+    position:sticky;
+    top:0;
+    background:var(--ink-2);
+    text-align:right;
+    font-weight:500;
+    font-size:10px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    padding:8px 4px;
+    white-space:nowrap;
+  }
+
+  thead th:first-child, tbody td:first-child{text-align:left;}
+
+  tbody td{
+    text-align:right;
+    padding:8px 4px;
+    color:var(--text-light);
+    white-space:nowrap;
+  }
+
+  tbody tr:nth-child(odd){background:rgba(245,241,228,0.03);}
+
+  footer{
+    margin-top:36px;
+    font-size:12px;
+    color:var(--text-muted);
+    font-style:italic;
+    max-width:60ch;
+  }
+
+  .sr-only{
+    position:absolute;
+    width:1px; height:1px;
+    padding:0; margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Savings ledger</p>
+    <h1>Watch your money <em>compound</em>.</h1>
+    <p>Enter what you're starting with, what you'll add each month, and how long you'll leave it — the ledger does the rest.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- INPUT PASSBOOK -->
+    <div class="passbook">
+      <div class="passbook-head">
+        <h2>Deposit slip</h2>
+        <span>Fill in your details</span>
+      </div>
+
+      <form class="field-group" id="calc-form" novalidate>
+        <div class="field">
+          <label for="initial">Starting balance <span class="unit">₱</span></label>
+          <input type="number" id="initial" inputmode="decimal" value="50000" min="0" max="100000000" step="1">
+          <div class="field-error" id="err-initial" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="monthly">Monthly deposit <span class="unit">₱</span></label>
+          <input type="number" id="monthly" inputmode="decimal" value="5000" min="0" max="1000000" step="1">
+          <div class="field-error" id="err-monthly" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="rate">Annual interest rate <span class="unit">%</span></label>
+          <input type="number" id="rate" inputmode="decimal" value="4.5" min="0" max="30" step="0.1">
+          <div class="field-error" id="err-rate" role="alert"></div>
+        </div>
+
+        <fieldset>
+          <legend>Term unit</legend>
+          <div class="radio-row">
+            <label><input type="radio" name="term-unit" id="unit-years" value="years" checked> Years</label>
+            <label><input type="radio" name="term-unit" id="unit-months" value="months"> Months</label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="term">Saving for <span class="unit" id="term-unit-label">yrs</span></label>
+          <input type="number" id="term" inputmode="numeric" value="10" min="1" max="50" step="1">
+          <div class="field-error" id="err-term" role="alert"></div>
+          <div class="field-hint">Interest compounds monthly.</div>
+        </div>
+      </form>
+      <div class="perforation" aria-hidden="true"></div>
+    </div>
+
+    <!-- RESULTS LEDGER -->
+    <div class="ledger" aria-live="polite">
+      <div class="result-head">
+        <div class="result-main">
+          <p class="eyebrow">Balance after term</p>
+          <div class="amount" id="final-balance">₱0</div>
+        </div>
+        <div class="stat-chips">
+          <div class="chip mint">
+            <span class="chip-label">You deposit</span>
+            <span class="chip-value" id="total-contrib">₱0</span>
+          </div>
+          <div class="chip brass">
+            <span class="chip-label">Interest earned</span>
+            <span class="chip-value" id="total-interest">₱0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-section">
+        <h3>Balance by year</h3>
+        <div class="chart-scroll">
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch mint"></i>Your deposits</span>
+          <span><i class="swatch brass"></i>Interest earned</span>
+        </div>
+      </div>
+
+      <div class="table-section">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Deposited</th>
+              <th>Interest</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Figures are estimates for planning purposes only, assume a fixed rate, and don't account for taxes, fees, or inflation. This isn't financial advice — check with your bank or a licensed advisor before making decisions.
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var initialEl = document.getElementById('initial');
+  var monthlyEl = document.getElementById('monthly');
+  var rateEl = document.getElementById('rate');
+  var termEl = document.getElementById('term');
+  var termErr = document.getElementById('err-term');
+  var termUnitLabel = document.getElementById('term-unit-label');
+  var unitYearsEl = document.getElementById('unit-years');
+  var unitMonthsEl = document.getElementById('unit-months');
+
+  var TERM_BOUNDS = {
+    years: { min: 1, max: 50, unitLabel: 'yrs', errLabel: 'Enter a term between 1 and 50 years.' },
+    months: { min: 1, max: 600, unitLabel: 'mos', errLabel: 'Enter a term between 1 and 600 months.' }
+  };
+
+  function currentTermUnit() {
+    return unitMonthsEl.checked ? 'months' : 'years';
+  }
+
+  // Fixed-bound fields validated the same way every time.
+  var fields = [
+    { el: initialEl, err: document.getElementById('err-initial'), min: 0, max: 100000000, label: 'Enter a starting balance of ₱0 or more.' },
+    { el: monthlyEl, err: document.getElementById('err-monthly'), min: 0, max: 1000000, label: 'Enter a monthly deposit of ₱0 or more.' },
+    { el: rateEl, err: document.getElementById('err-rate'), min: 0, max: 30, label: 'Enter a rate between 0 and 30%.' }
+  ];
+
+  var currencyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
+
+  function formatCurrency(n) {
+    if (!isFinite(n)) return '₱0';
+    return currencyFmt.format(n);
+  }
+
+  function syncTermUnitUI() {
+    var bounds = TERM_BOUNDS[currentTermUnit()];
+    termUnitLabel.textContent = bounds.unitLabel;
+    termEl.min = bounds.min;
+    termEl.max = bounds.max;
+  }
+
+  // Reads and validates all fields, including the term field whose valid
+  // range depends on the selected years/months unit. Returns null if any
+  // field is invalid (and writes an inline error), otherwise returns
+  // clamped numeric values plus the total number of months to project.
+  function readInputs() {
+    var ok = true;
+    var values = {};
+
+    fields.forEach(function (f) {
+      var raw = f.el.value.trim();
+      var num = parseFloat(raw);
+
+      if (raw === '' || isNaN(num) || !isFinite(num)) {
+        f.err.textContent = f.label;
+        ok = false;
+        return;
+      }
+      if (num < f.min || num > f.max) {
+        f.err.textContent = f.label;
+        ok = false;
+        return;
+      }
+      f.err.textContent = '';
+      values[f.el.id] = num;
+    });
+
+    var unit = currentTermUnit();
+    var bounds = TERM_BOUNDS[unit];
+    var termRaw = termEl.value.trim();
+    var termNum = parseFloat(termRaw);
+
+    if (termRaw === '' || isNaN(termNum) || !isFinite(termNum) || termNum < bounds.min || termNum > bounds.max) {
+      termErr.textContent = bounds.errLabel;
+      ok = false;
+    } else {
+      termErr.textContent = '';
+      values.totalMonths = unit === 'years' ? Math.round(termNum) * 12 : Math.round(termNum);
+    }
+
+    return ok ? values : null;
+  }
+
+  // Projects month by month, then groups the results into 12-month periods
+  // (with a shorter final period if the term isn't a whole number of years)
+  // so the chart and table stay readable whether the term was entered in
+  // years or months.
+  function calculate(values) {
+    var principal = values.initial;
+    var monthly = values.monthly;
+    var annualRate = values.rate;
+    var totalMonths = values.totalMonths;
+    var monthlyRate = annualRate / 100 / 12;
+
+    var balance = principal;
+    var totalContrib = principal;
+    var rows = [];
+    var monthsInPeriod = 0;
+
+    for (var m = 1; m <= totalMonths; m++) {
+      balance = balance * (1 + monthlyRate) + monthly;
+      totalContrib += monthly;
+      monthsInPeriod++;
+
+      var isPeriodEnd = (monthsInPeriod === 12) || (m === totalMonths);
+      if (isPeriodEnd) {
+        rows.push({
+          label: monthsInPeriod === 12 ? ('Yr ' + (rows.length + 1)) : (monthsInPeriod + (monthsInPeriod === 1 ? ' mo' : ' mos')),
+          contrib: totalContrib,
+          interest: balance - totalContrib,
+          balance: balance
+        });
+        monthsInPeriod = 0;
+      }
+    }
+
+    return {
+      finalBalance: balance,
+      totalContrib: totalContrib,
+      totalInterest: balance - totalContrib,
+      rows: rows
+    };
+  }
+
+  function renderChart(rows) {
+    var chart = document.getElementById('chart');
+    chart.innerHTML = '';
+
+    var maxBalance = rows.reduce(function (m, r) { return Math.max(m, r.balance); }, 1);
+
+    rows.forEach(function (r) {
+      var col = document.createElement('div');
+      col.className = 'bar-col';
+
+      var area = document.createElement('div');
+      area.className = 'bar-area';
+
+      var interestHeight = (r.interest / maxBalance) * 100;
+      var contribHeight = (r.contrib / maxBalance) * 100;
+
+      var interestBar = document.createElement('div');
+      interestBar.className = 'bar-interest';
+      interestBar.style.height = Math.max(interestHeight, 0) + '%';
+      interestBar.title = r.label + ' interest: ' + formatCurrency(r.interest);
+
+      var contribBar = document.createElement('div');
+      contribBar.className = 'bar-contrib';
+      contribBar.style.height = Math.max(contribHeight, 0) + '%';
+      contribBar.title = r.label + ' deposited: ' + formatCurrency(r.contrib);
+
+      area.appendChild(interestBar);
+      area.appendChild(contribBar);
+
+      var label = document.createElement('div');
+      label.className = 'bar-label';
+      label.textContent = r.label;
+
+      col.appendChild(area);
+      col.appendChild(label);
+      chart.appendChild(col);
+    });
+  }
+
+  function renderTable(rows) {
+    var body = document.getElementById('table-body');
+    body.innerHTML = '';
+
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+
+      var cells = [
+        r.label,
+        formatCurrency(r.contrib),
+        formatCurrency(r.interest),
+        formatCurrency(r.balance)
+      ];
+
+      cells.forEach(function (text) {
+        var td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+
+      body.appendChild(tr);
+    });
+  }
+
+  function update() {
+    var values = readInputs();
+    if (!values) return;
+
+    var result = calculate(values);
+
+    document.getElementById('final-balance').textContent = formatCurrency(result.finalBalance);
+    document.getElementById('total-contrib').textContent = formatCurrency(result.totalContrib);
+    document.getElementById('total-interest').textContent = formatCurrency(result.totalInterest);
+
+    renderChart(result.rows);
+    renderTable(result.rows);
+  }
+
+  fields.forEach(function (f) {
+    f.el.addEventListener('input', update);
+  });
+
+  termEl.addEventListener('input', update);
+
+  [unitYearsEl, unitMonthsEl].forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      syncTermUnitUI();
+      update();
+    });
+  });
+
+  syncTermUnitUI();
+  update();
+})();
+</script>
+</body>
+</html>
